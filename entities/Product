@@ -1,0 +1,56 @@
+{
+  "name": "Product",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Product name"
+    },
+    "description": {
+      "type": "string",
+      "description": "Product description"
+    },
+    "price": {
+      "type": "number",
+      "description": "Product price"
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Product image URLs"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "tote",
+        "crossbody",
+        "clutch",
+        "shoulder",
+        "mini"
+      ],
+      "description": "Bag category"
+    },
+    "color": {
+      "type": "string",
+      "description": "Product color"
+    },
+    "material": {
+      "type": "string",
+      "description": "Material type"
+    },
+    "in_stock": {
+      "type": "boolean",
+      "default": true
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "name",
+    "price"
+  ]
+}

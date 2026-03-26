@@ -1,0 +1,218 @@
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "./utils";
+import { Menu, X, ShoppingBag, Search, User } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { base44 } from "@/api/base44Client";
+
+export default function Layout({ children, currentPageName }) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 50);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const loadCart = async () => {
+      try {
+        const isAuth = await base44.auth.isAuthenticated();
+        if (isAuth) {
+          const user = await base44.auth.me();
+          const items = await base44.entities.CartItem.filter({ user_email: user.email });
+          setCartCount(items.reduce((sum, item) => sum + item.quantity, 0));
+        }
+      } catch (e) {}
+    };
+    loadCart();
+  }, [currentPageName]);
+
+  const navLinks = [
+    { name: "Home", page: "Home" },
+    { name: "Shop", page: "Shop" },
+    { name: "Collections", page: "Shop" },
+    { name: "About", page: "About" },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#FAF9F7]">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
+        
+        :root {
+          --color-cream: #FAF9F7;
+          --color-gold: #C9A962;
+          --color-charcoal: #1A1A1A;
+          --color-rose: #E8D5D5;
+        }
+        
+        .font-serif {
+          font-family: 'Cormorant Garamond', serif;
+        }
+        
+        .font-sans {
+          font-family: 'Inter', sans-serif;
+        }
+      `}</style>
+
+      {/* Navigation */}
+      <motion.header
+        initial={{ y: -100 }}
+        animate={{ y: 0 }}
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+          scrolled ? "bg-white/95 backdrop-blur-md shadow-sm" : "bg-transparent"
+        }`}
+      >
+        <nav className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="flex items-center justify-between h-20 lg:h-24">
+            {/* Mobile Menu Button */}
+            <button
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="lg:hidden p-2 -ml-2"
+            >
+              {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            </button>
+
+            {/* Logo */}
+            <Link
+              to={createPageUrl("Home")}
+              className="absolute left-1/2 -translate-x-1/2 lg:static lg:translate-x-0"
+            >
+              <h1 className="font-serif text-2xl lg:text-3xl font-semibold tracking-wide text-[#1A1A1A]">
+                ÉLISE
+              </h1>
+            </Link>
+
+            {/* Desktop Navigation */}
+            <div className="hidden lg:flex items-center gap-12 ml-16">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.name}
+                  to={createPageUrl(link.page)}
+                  className="font-sans text-sm tracking-widest uppercase text-[#1A1A1A] hover:text-[#C9A962] transition-colors duration-300"
+                >
+                  {link.name}
+                </Link>
+              ))}
+            </div>
+
+            {/* Icons */}
+            <div className="flex items-center gap-5">
+              <button className="hidden lg:block p-2 hover:text-[#C9A962] transition-colors">
+                <Search size={20} strokeWidth={1.5} />
+              </button>
+              <button className="hidden lg:block p-2 hover:text-[#C9A962] transition-colors">
+                <User size={20} strokeWidth={1.5} />
+              </button>
+              <Link
+                to={createPageUrl("Cart")}
+                className="p-2 hover:text-[#C9A962] transition-colors relative"
+              >
+                <ShoppingBag size={20} strokeWidth={1.5} />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#C9A962] text-white text-xs rounded-full flex items-center justify-center font-sans">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
+            </div>
+          </div>
+        </nav>
+
+        {/* Mobile Menu */}
+        <AnimatePresence>
+          {isMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="lg:hidden bg-white border-t"
+            >
+              <div className="px-6 py-8 space-y-6">
+                {navLinks.map((link) => (
+                  <Link
+                    key={link.name}
+                    to={createPageUrl(link.page)}
+                    onClick={() => setIsMenuOpen(false)}
+                    className="block font-serif text-xl text-[#1A1A1A] hover:text-[#C9A962] transition-colors"
+                  >
+                    {link.name}
+                  </Link>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.header>
+
+      {/* Main Content */}
+      <main>{children}</main>
+
+      {/* Footer */}
+      <footer className="bg-[#1A1A1A] text-white pt-20 pb-10 mt-24">
+        <div className="max-w-7xl mx-auto px-6 lg:px-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8">
+            <div className="lg:col-span-1">
+              <h2 className="font-serif text-3xl font-semibold mb-6">ÉLISE</h2>
+              <p className="font-sans text-sm text-gray-400 leading-relaxed">
+                Crafting timeless elegance for the modern woman. Each piece tells a story of
+                sophistication and uncompromising quality.
+              </p>
+            </div>
+            
+            <div>
+              <h3 className="font-sans text-xs tracking-widest uppercase mb-6">Shop</h3>
+              <ul className="space-y-3 font-sans text-sm text-gray-400">
+                <li><Link to={createPageUrl("Shop")} className="hover:text-[#C9A962] transition-colors">All Bags</Link></li>
+                <li><Link to={createPageUrl("Shop")} className="hover:text-[#C9A962] transition-colors">Tote Bags</Link></li>
+                <li><Link to={createPageUrl("Shop")} className="hover:text-[#C9A962] transition-colors">Crossbody</Link></li>
+                <li><Link to={createPageUrl("Shop")} className="hover:text-[#C9A962] transition-colors">Clutches</Link></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="font-sans text-xs tracking-widest uppercase mb-6">Company</h3>
+              <ul className="space-y-3 font-sans text-sm text-gray-400">
+                <li><Link to={createPageUrl("About")} className="hover:text-[#C9A962] transition-colors">Our Story</Link></li>
+                <li><a href="#" className="hover:text-[#C9A962] transition-colors">Sustainability</a></li>
+                <li><a href="#" className="hover:text-[#C9A962] transition-colors">Careers</a></li>
+                <li><a href="#" className="hover:text-[#C9A962] transition-colors">Contact</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="font-sans text-xs tracking-widest uppercase mb-6">Newsletter</h3>
+              <p className="font-sans text-sm text-gray-400 mb-4">
+                Subscribe for exclusive updates and early access.
+              </p>
+              <div className="flex">
+                <input
+                  type="email"
+                  placeholder="Your email"
+                  className="flex-1 bg-transparent border-b border-gray-600 py-2 text-sm focus:outline-none focus:border-[#C9A962] transition-colors"
+                />
+                <button className="ml-4 text-[#C9A962] font-sans text-sm tracking-wide hover:opacity-80 transition-opacity">
+                  Subscribe
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <div className="border-t border-gray-800 mt-16 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p className="font-sans text-xs text-gray-500">
+              © 2026 ÉLISE. All rights reserved.
+            </p>
+            <div className="flex gap-6 font-sans text-xs text-gray-500">
+              <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
+              <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
+              <a href="#" className="hover:text-white transition-colors">Shipping</a>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
